@@ -1,0 +1,56 @@
+Initialize main_dqn and target_dqn with the same random weights
+Initialize replay_memory with a maximum capacity N
+Initialize epsilon = 1.0, epsilon_min = 0.05, epsilon_decay_rate
+Initialize discount_factor gamma
+
+for episode in range(total_episodes):
+    state = environment.reset()
+    done = False
+    total_reward_agent1 = 0
+    total_reward_agent2 = 0
+
+    while not done:
+        # Agent 1's turn
+        if random.random() < epsilon:
+            action1 = random.choice([0, 1, 2])  # Explore
+        else:
+            q_values1 = main_dqn_agent1(state)
+            action1 = np.argmax(q_values1)      # Exploit
+
+        # Agent 2's turn
+        if random.random() < epsilon:
+            action2 = random.choice([0, 1, 2])  # Explore
+        else:
+            q_values2 = main_dqn_agent2(state)
+            action2 = np.argmax(q_values2)      # Exploit
+
+        next_state, reward1, reward2, done = environment.step(action1, action2)
+
+        replay_memory_agent1.append((state, action1, reward1, next_state, done))
+        replay_memory_agent2.append((state, action2, reward2, next_state, done))
+
+        state = next_state
+        total_reward_agent1 += reward1
+        total_reward_agent2 += reward2
+
+        # Train Agent 1
+        if len(replay_memory_agent1) >= batch_size:
+            batch = random.sample(replay_memory_agent1, batch_size)
+            states, actions, rewards, next_states, dones = zip(*batch)
+
+        # Train Agent 2
+        if len(replay_memory_agent2) >= batch_size:
+            batch = random.sample(replay_memory_agent2, batch_size)
+            states, actions, rewards, next_states, dones = zip(*batch)
+         
+        # Update target networks periodically
+        if step % target_update_frequency == 0:
+            target_dqn_agent1.load_state_dict(main_dqn_agent1.state_dict())
+            target_dqn_agent2.load_state_dict(main_dqn_agent2.state_dict())
+
+        step += 1
+
+    epsilon = max(epsilon_min, epsilon * epsilon_decay_rate)
+    log_episode_results(episode, total_reward_agent1, total_reward_agent2, epsilon)
+
+save main_dqn_agent1 and main_dqn_agent2 weights
